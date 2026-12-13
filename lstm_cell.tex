@@ -1,0 +1,83 @@
+% One step of the LSTM, as in the lecture notebook.
+% Build: pdflatex lstm_cell.tex && pdftoppm -png -r 300 -singlefile lstm_cell.pdf lstm_cell_diagram
+\documentclass[border=4pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+\begin{document}
+% Coordinates are the slides' pixels: 1 px = 0.02 cm, y pointing down.
+\begin{tikzpicture}[
+    x=0.02cm, y=-0.02cm,
+    >={Stealth[length=5pt]},
+    wire/.style={line width=0.7pt},
+    flow/.style={wire, ->},
+    cell/.style={line width=2pt},
+    % A wire that passes over another: a white band hides the one below.
+    over/.style={preaction={draw, white, line width=5pt}},
+    box/.style={draw, line width=0.7pt, rounded corners=2pt},
+    every node/.append style={font=\Large}, % labels stay legible after \resizebox shrinks the picture
+  ]
+
+  % ---------- Cell body ----------
+  \draw[gray, rounded corners=0.4cm] (64,22) rectangle (765,512);
+
+  % ---------- Inputs: h_{t-1} bus, x_t bus ----------
+  \draw[wire] (0,446) -- (635,446);                    % h_{t-1}
+  \draw[wire] (96,545) -- (96,486) -- (565,486);       % x_t
+
+  % ---------- The four gates ----------
+  \foreach \x/\k/\act in {150/f/\sigma, 300/i/\sigma, 450/g/\tanh, 600/o/\sigma}{
+    % x_t up to W (over the h_{t-1} bus), h_{t-1} up to U
+    \draw[flow, over] (\x-35,486) -- (\x-35,419);
+    \draw[flow]       (\x+35,446) -- (\x+35,419);
+    % weights
+    \draw[box] (\x-67,373) rectangle (\x-3,419);  \node at (\x-35,396) {$W_{i\k}$};
+    \draw[box] (\x+3,373)  rectangle (\x+67,419); \node at (\x+35,396) {$W_{h\k}$};
+    % W x_t + U h_{t-1} + b
+    \draw[flow] (\x-35,373) -- (\x-13.4,339.4);
+    \draw[flow] (\x+35,373) -- (\x+13.4,339.4);
+    \draw[flow] (\x+44,326) -- (\x+19,326);
+    \node[anchor=west, align=left, font=\large, inner sep=1pt] at (\x+44,326) {$b_{i\k}+$\\$b_{h\k}$};
+    \draw[wire] (\x,326) circle[radius=19];  \node at (\x,326) {$+$};
+    % activation
+    \draw[flow] (\x,307) -- (\x,282);
+    \draw[box] (\x-42,234) rectangle (\x+42,282); \node at (\x,258) {$\act$};
+  }
+
+  % ---------- Where the gates act ----------
+  \draw[flow] (150,234) -- (150,83);                   % f_t
+  \draw[flow] (300,234) -- (300,158) -- (431,158);     % i_t
+  \draw[flow] (450,234) -- (450,177);                  % g_t
+  \draw[flow] (642,258) -- (671,258);                  % o_t
+  \node at (124,172)   {$f_t$};
+  \node at (274,205)   {$i_t$};
+  \node at (478,205)   {$g_t$};
+  \node at (656.5,230) {$o_t$};
+  \draw[wire] (150,64)  circle[radius=19]; \node at (150,64)  {$\times$};
+  \draw[wire] (450,158) circle[radius=19]; \node at (450,158) {$\times$};
+
+  % ---------- Hidden state ----------
+  \draw[flow] (690,64) -- (690,135);                   % c_t down to tanh
+  \draw[wire] (690,158) ellipse[x radius=44, y radius=23];
+  \node at (690,158) {$\tanh$};
+  \draw[flow] (690,181) -- (690,239);
+  \draw[wire] (690,258) circle[radius=19]; \node at (690,258) {$\times$};
+  \draw[flow] (690,277) -- (690,446) -- (790,446);     % h_t out, right
+  \draw[flow] (749.5,446) -- (749.5,0);                % h_t out, up
+
+  % ---------- Cell state (drawn last: it passes over h_t going up) ----------
+  \draw[cell, ->] (0,64) -- (131,64);                  % c_{t-1}
+  \draw[cell, ->] (169,64) -- (431,64);
+  \draw[flow] (450,139) -- (450,83);                   % i_t * g_t, added in
+  \draw[wire] (450,64) circle[radius=19]; \node at (450,64) {$+$};
+  \draw[cell, ->, over] (469,64) -- (790,64);          % c_t
+
+  % ---------- Names of the signals in and out ----------
+  \node at (32,38)      {$c_{t-1}$};
+  \node at (32,420)     {$h_{t-1}$};
+  \node at (126,527)    {$x_t$};
+  \node at (776,92)     {$c_t$};
+  \node at (778,420)    {$h_t$};
+  \node at (779.5,10)   {$h_t$};
+\end{tikzpicture}
+\end{document}
