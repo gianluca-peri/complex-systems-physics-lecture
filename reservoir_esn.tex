@@ -1,0 +1,62 @@
+% Echo state network, as in the lecture notebook: fixed random input and recurrent weights, trained linear readout.
+% Build: pdflatex reservoir_esn.tex && pdftoppm -png -r 300 -singlefile reservoir_esn.pdf reservoir_esn_diagram
+\documentclass[border=4pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta, calc}
+
+\definecolor{tabblue}{RGB}{31,119,180}
+\definecolor{taborange}{RGB}{255,127,14}
+\definecolor{tabgreen}{RGB}{44,160,44}
+\definecolor{tabred}{RGB}{214,39,40}
+
+\begin{document}
+\begin{tikzpicture}[
+    >={Stealth[length=4pt]},
+    neuron/.style={circle, draw=black, line width=0.5pt, minimum size=8pt, inner sep=0pt},
+    input/.style={neuron, fill=tabblue, minimum size=11pt},
+    output/.style={neuron, fill=tabgreen, minimum size=11pt},
+    hidden/.style={neuron, fill=taborange},
+    fixed/.style={->, gray, line width=0.5pt},
+    trained/.style={->, tabred, line width=0.9pt},
+  ]
+
+  % ---------- Reservoir ----------
+  \coordinate (center) at (6,0);
+  \draw[gray, line width=0.8pt, fill=gray!6] (center) circle[radius=2.5];
+  \foreach \name/\x/\y in {
+      1/5.0/1.5, 2/6.1/1.9, 3/7.1/1.4,
+      4/4.3/0.4, 5/5.4/0.6, 6/6.5/0.7, 7/7.7/0.3,
+      8/4.6/-0.8, 9/5.8/-0.4, 10/6.9/-0.6, 11/7.8/-0.9,
+      12/5.1/-1.7, 13/6.2/-1.5, 14/7.2/-1.8}
+    \node[hidden] (n\name) at (\x,\y) {};
+
+  % W: fixed random recurrent couplings
+  \foreach \a/\b in {1/2, 2/3, 3/7, 4/1, 5/2, 5/9, 6/3, 6/10, 7/11, 8/4, 9/6,
+                     9/8, 10/7, 11/14, 12/8, 13/9, 13/12, 14/10, 10/13, 4/5, 12/13, 6/5}
+    \draw[fixed] (n\a) -- (n\b);
+  \draw[fixed] (n11) to[bend right=30] (n3);
+  \draw[fixed] (n12) to[bend left=35] (n4);
+
+  % ---------- Input and output ----------
+  \foreach \k/\y in {1/0.9, 2/0, 3/-0.9} {
+    \node[input]  (in\k)  at (1.2,\y) {};
+    \node[output] (out\k) at (10.8,\y) {};
+  }
+
+  % W_in: fixed random input weights, dense: every input component reaches every neuron of the reservoir
+  \foreach \k in {1, 2, 3}
+    \draw[fixed, line width=0.9pt] (in\k) -- ($(center)!2.5cm!(in\k)$);
+
+  % W_out: the trained linear readout, dense: every output component reads every neuron of the reservoir
+  \foreach \k in {1, 2, 3}
+    \draw[trained, line width=1.2pt] ($(center)!2.5cm!(out\k)$) -- (out\k);
+
+  % ---------- Labels ----------
+  \node[below=6pt] at (in3.south)  {$\mathbf{x}_n$};
+  \node[below=6pt] at (out3.south) {$\hat{\mathbf{x}}_{n+1}$};
+  \node[gray, align=center]  at (2.55,1.75)  {$W_{\mathrm{in}}$\\[-2pt]\footnotesize fixed};
+  \node[tabred, align=center] at (9.45,1.75) {$W_{\mathrm{out}}$\\[-2pt]\footnotesize trained};
+  \node[align=center] at (6,2.95) {reservoir $\mathbf{r}_n$, $\tanh$ neurons};
+  \node[gray, align=center] at (6,-2.95) {$W$ fixed};
+\end{tikzpicture}
+\end{document}
