@@ -15,7 +15,10 @@
     neuron/.style={circle, draw=black, line width=0.5pt, minimum size=8pt, inner sep=0pt},
     input/.style={neuron, fill=tabblue, minimum size=11pt},
     output/.style={neuron, fill=tabgreen, minimum size=11pt},
-    hidden/.style={neuron, fill=taborange},
+    % every reservoir neuron carries its activation function: a small tanh curve drawn inside it
+    hidden/.style={neuron, fill=taborange, minimum size=12pt, path picture={
+        \draw[black, line width=0.45pt, shift={(path picture bounding box.center)}, x=1.2pt, y=3.2pt]
+          plot[smooth, domain=-3:3, samples=25] (\x, {tanh(\x)});}},
     fixed/.style={->, gray, line width=0.5pt},
     trained/.style={->, tabred, line width=0.9pt},
   ]
@@ -32,10 +35,18 @@
 
   % W: fixed random recurrent couplings
   \foreach \a/\b in {1/2, 2/3, 3/7, 4/1, 5/2, 5/9, 6/3, 6/10, 7/11, 8/4, 9/6,
-                     9/8, 10/7, 11/14, 12/8, 13/9, 13/12, 14/10, 10/13, 4/5, 12/13, 6/5}
+                     9/8, 10/7, 11/14, 12/8, 13/9, 14/10, 10/13, 4/5, 6/5}
     \draw[fixed] (n\a) -- (n\b);
-  \draw[fixed] (n11) to[bend right=30] (n3);
-  \draw[fixed] (n12) to[bend left=35] (n4);
+  % a reciprocal pair: two arcs bent apart, so the two arrows do not overlap
+  \draw[fixed] (n12) to[bend left=15] (n13);
+  \draw[fixed] (n13) to[bend left=15] (n12);
+  % longer couplings, routed around the neurons they pass by
+  \draw[fixed] (n11) to[out=60, in=0] (n3);
+  \draw[fixed] (n12) to[bend left=50] (n4);
+  % W is dense, its diagonal included: some neurons also feed back into themselves.
+  % Each loop points into the widest free angle around its neuron.
+  \foreach \a/\dir in {1/129, 3/85, 4/157, 9/-6, 13/-70}
+    \draw[fixed] (n\a) to[out=\dir+25, in=\dir-25, looseness=7] (n\a);
 
   % ---------- Input and output ----------
   \foreach \k/\y in {1/0.9, 2/0, 3/-0.9} {
